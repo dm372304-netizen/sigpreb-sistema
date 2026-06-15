@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGPREB — Sistema de Préstamos Bibliográficos</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #0F1B2D;
+      --slate:     #2C4A6B;
+      --teal:      #0E7C7B;
+      --teal-lt:   #12A8A6;
+      --paper:     #F8F6F1;
+      --cream:     #EDE9E0;
+      --rust:      #C1440E;
+      --text:      #2A2A2A;
+      --muted:     #6B7280;
+      --white:     #FFFFFF;
+      --border:    rgba(0,0,0,0.08);
+      --mono: 'JetBrains Mono', monospace;
+      --display: 'DM Serif Display', serif;
+      --body: 'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--body);
+      background: var(--paper);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(15,27,45,0.96);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem;
+      height: 60px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .nav-logo {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      color: var(--teal-lt);
+      letter-spacing: 0.08em;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 1.8rem; list-style: none; }
+    .nav-links a {
+      color: rgba(255,255,255,0.7);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--teal-lt); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      background: var(--ink);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 80px 5% 60px;
+      gap: 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(14,124,123,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -100px; left: 30%;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(193,68,14,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-text { position: relative; z-index: 1; }
+    .hero-eyebrow {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--teal-lt);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 1.2rem;
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: inline-block;
+      width: 24px; height: 2px;
+      background: var(--teal-lt);
+    }
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 4vw, 3.4rem);
+      color: var(--white);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+    .hero h1 span { color: var(--teal-lt); }
+    .hero-sub {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.6);
+      max-width: 440px;
+      margin-bottom: 2rem;
+      line-height: 1.7;
+    }
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: var(--teal);
+      color: var(--white);
+      padding: 0.75rem 1.8rem;
+      border-radius: 4px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .hero-cta:hover { background: var(--teal-lt); transform: translateY(-1px); }
+
+    /* Libro animado */
+    .hero-visual {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 1.2rem 1.5rem;
+      display: flex; align-items: center; gap: 1rem;
+      backdrop-filter: blur(4px);
+      animation: floatIn 0.6s ease both;
+    }
+    .stat-card:nth-child(2) { animation-delay: 0.15s; }
+    .stat-card:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .stat-icon {
+      font-size: 1.8rem;
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(14,124,123,0.15);
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .stat-number {
+      font-family: var(--display);
+      font-size: 1.7rem;
+      color: var(--white);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    /* ── SECTION BASE ── */
+    section { padding: 80px 5%; }
+    .section-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--teal);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-family: var(--display);
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      color: var(--ink);
+      margin-bottom: 0.8rem;
+      line-height: 1.2;
+    }
+    .section-desc {
+      color: var(--muted);
+      max-width: 560px;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      margin-bottom: 3rem;
+    }
+
+    /* ── PROBLEMA ── */
+    #problema { background: var(--white); }
+    .problema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+    }
+    .problema-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      border-left: 3px solid var(--rust);
+      background: #FFF9F7;
+    }
+    .problema-card h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--rust);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .problema-card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .pregunta-esencial {
+      margin-top: 2.5rem;
+      background: var(--ink);
+      border-radius: 10px;
+      padding: 2rem 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .pregunta-esencial::before {
+      content: '"';
+      position: absolute;
+      top: -10px; left: 20px;
+      font-family: var(--display);
+      font-size: 8rem;
+      color: rgba(14,124,123,0.15);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .pregunta-esencial .label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--teal-lt);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+    .pregunta-esencial p {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.85);
+      font-style: italic;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    /* ── OBJETIVOS ── */
+    #objetivos { background: var(--paper); }
+    .obj-general {
+      background: linear-gradient(135deg, var(--slate), var(--teal));
+      border-radius: 10px;
+      padding: 2rem;
+      color: var(--white);
+      margin-bottom: 2rem;
+    }
+    .obj-general .tag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      background: rgba(255,255,255,0.15);
+      padding: 3px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-bottom: 0.7rem;
+    }
+    .obj-general p { font-size: 0.95rem; line-height: 1.7; opacity: 0.9; }
+    .obj-especificos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .obj-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.3rem;
+      position: relative;
+    }
+    .obj-number {
+      font-family: var(--mono);
+      font-size: 1.8rem;
+      font-weight: 500;
+      color: var(--cream);
+      position: absolute;
+      top: 0.8rem; right: 1rem;
+      line-height: 1;
+    }
+    .obj-card h4 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.4rem;
+    }
+    .obj-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── MÓDULOS ── */
+    #modulos { background: var(--white); }
+    .modulos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .modulo-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.4rem;
+      transition: box-shadow 0.2s, transform 0.2s;
+      cursor: default;
+    }
+    .modulo-card:hover {
+      box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+      transform: translateY(-3px);
+    }
+    .modulo-icon {
+      font-size: 1.6rem;
+      margin-bottom: 0.8rem;
+    }
+    .modulo-card h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+    }
+    .modulo-card p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+    .badge {
+      display: inline-block;
+      margin-top: 0.6rem;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: rgba(14,124,123,0.1);
+      color: var(--teal);
+      letter-spacing: 0.06em;
+    }
+
+    /* ── ARQUITECTURA ── */
+    #arquitectura { background: var(--ink); }
+    #arquitectura .section-title { color: var(--white); }
+    #arquitectura .section-desc { color: rgba(255,255,255,0.5); }
+    .arch-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .arch-layer {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.2rem 1.5rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      position: relative;
+    }
+    .arch-layer:first-child { border-radius: 8px 8px 0 0; background: rgba(14,124,123,0.2); border-color: rgba(14,124,123,0.4); }
+    .arch-layer:nth-child(2) { background: rgba(14,124,123,0.12); border-color: rgba(14,124,123,0.25); border-top: none; }
+    .arch-layer:last-child { border-radius: 0 0 8px 8px; background: rgba(14,124,123,0.06); border-color: rgba(14,124,123,0.15); border-top: none; }
+    .arch-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--teal-lt);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .arch-tech {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.8);
+    }
+    .arch-tech strong { color: var(--white); }
+    .arch-connector {
+      text-align: center;
+      color: rgba(255,255,255,0.2);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.4rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── JUSTIFICACIÓN ── */
+    #justificacion { background: var(--paper); }
+    .just-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+    .just-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.8rem;
+    }
+    .just-card .icon {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .just-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+    .just-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.7; }
+    .metric {
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--teal);
+      background: rgba(14,124,123,0.08);
+      padding: 0.4rem 0.7rem;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    /* ── INFORME ── */
+    #informe { background: var(--white); }
+    .capitulos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.2rem;
+    }
+    .capitulo-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .capitulo-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--teal), var(--teal-lt));
+    }
+    .cap-number {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--teal);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+    .capitulo-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.8rem;
+    }
+    .cap-items { list-style: none; }
+    .cap-items li {
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 0.3rem 0;
+      border-bottom: 1px solid var(--border);
+      padding-left: 0.8rem;
+      position: relative;
+    }
+    .cap-items li::before {
+      content: '→';
+      position: absolute; left: 0;
+      color: var(--teal);
+      font-size: 0.7rem;
+    }
+    .cap-items li:last-child { border-bottom: none; }
+
+    /* ── EQUIPO ── */
+    #equipo { background: var(--paper); }
+    .equipo-card {
+      max-width: 500px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2rem;
+      display: flex; gap: 1.5rem; align-items: flex-start;
+    }
+    .avatar {
+      width: 60px; height: 60px;
+      background: linear-gradient(135deg, var(--slate), var(--teal));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--display);
+      font-size: 1.4rem;
+      color: var(--white);
+      flex-shrink: 0;
+    }
+    .equipo-info h3 { font-size: 1rem; font-weight: 700; color: var(--ink); margin-bottom: 0.2rem; }
+    .equipo-info .role { font-family: var(--mono); font-size: 0.72rem; color: var(--teal); letter-spacing: 0.07em; margin-bottom: 0.6rem; }
+    .equipo-info .detail { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink);
+      color: rgba(255,255,255,0.45);
+      text-align: center;
+      padding: 2.5rem 5%;
+      font-size: 0.8rem;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    footer strong { color: var(--teal-lt); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; padding-top: 90px; }
+      .hero-visual { display: none; }
+      nav { padding: 0 1.2rem; }
+      .nav-links { gap: 1rem; }
+      .nav-links a { font-size: 0.74rem; }
+      section { padding: 60px 5%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stat-card { animation: none; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">SIGPREB//</a>
+    <ul class="nav-links">
+      <li><a href="#problema">Problema</a></li>
+      <li><a href="#objetivos">Objetivos</a></li>
+      <li><a href="#modulos">Módulos</a></li>
+      <li><a href="#arquitectura">Arquitectura</a></li>
+      <li><a href="#informe">Informe</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="inicio">
+    <div class="hero-text">
+      <p class="hero-eyebrow">ISI-511 · Hito 4 · Universidad Franz Tamayo</p>
+      <h1>Sistema Web de<br/><span>Préstamos</span><br/>Bibliográficos</h1>
+      <p class="hero-sub">SIGPREB digitaliza y automatiza la gestión de préstamos de libros en bibliotecas escolares y comunitarias pequeñas de La Paz, eliminando el caos del registro manual.</p>
+      <a href="#problema" class="hero-cta">Conocer el proyecto →</a>
+    </div>
+    <div class="hero-visual">
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div>
+          <div class="stat-number">70%</div>
+          <div class="stat-label">Reducción de errores de registro</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">⏱</div>
+        <div>
+          <div class="stat-number">−90 min</div>
+          <div class="stat-label">Ahorro diario en gestión manual</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔍</div>
+        <div>
+          <div class="stat-number">100%</div>
+          <div class="stat-label">Trazabilidad de préstamos en tiempo real</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEMA -->
+  <section id="problema">
+    <p class="section-label">01 — Problema identificado</p>
+    <h2 class="section-title">Descontrol bibliográfico en bibliotecas escolares</h2>
+    <p class="section-desc">Las bibliotecas escolares de La Paz operan con registros manuales en cuadernos físicos, generando pérdidas, retrasos y conflictos sin solución trazable.</p>
+    <div class="problema-grid">
+      <div class="problema-card">
+        <h3>📋 Sin trazabilidad</h3>
+        <p>Imposible saber en tiempo real qué libros están prestados ni quién los tiene. Los registros en papel se pierden o deterioran.</p>
+      </div>
+      <div class="problema-card">
+        <h3>📖 Pérdidas anuales</h3>
+        <p>Entre 10 y 30 libros perdidos por año (Bs 3.000–8.000) sin posibilidad de demostrar responsabilidad por falta de evidencia documental.</p>
+      </div>
+      <div class="problema-card">
+        <h3>⏳ Tiempo desperdiciado</h3>
+        <p>La bibliotecaria invierte ~2 horas diarias en conteos manuales, búsqueda de morosos y preparación de listas que podrían generarse en segundos.</p>
+      </div>
+      <div class="problema-card">
+        <h3>📊 Sin datos para decidir</h3>
+        <p>No existen reportes estadísticos de uso. Imposible saber qué títulos son más solicitados para optimizar compras o adquisiciones futuras.</p>
+      </div>
+    </div>
+    <div class="pregunta-esencial">
+      <div class="label">Pregunta Esencial — ABR Hito 2</div>
+      <p>¿Cómo puede un sistema web de gestión bibliográfica reducir las pérdidas de material y el tiempo administrativo en bibliotecas escolares pequeñas de La Paz, mediante la automatización del registro de préstamos, devoluciones y seguimiento de usuarios morosos?</p>
+    </div>
+  </section>
+
+  <!-- OBJETIVOS -->
+  <section id="objetivos">
+    <p class="section-label">02 — Objetivos del proyecto</p>
+    <h2 class="section-title">Lo que SIGPREB resuelve</h2>
+    <p class="section-desc">Un objetivo general que define la solución, y cuatro objetivos específicos medibles vinculados a módulos del sistema.</p>
+    <div class="obj-general">
+      <span class="tag">Objetivo General</span>
+      <p>Desarrollar e implementar un sistema web que digitalice y automatice el registro de préstamos, devoluciones y seguimiento de usuarios en bibliotecas escolares y comunitarias pequeñas de La Paz, reduciendo pérdidas de material y tiempo administrativo invertido en gestión manual.</p>
+    </div>
+    <div class="obj-especificos">
+      <div class="obj-card">
+        <span class="obj-number">OE1</span>
+        <h4>Automatizar registros</h4>
+        <p>Eliminar planillas físicas y reducir en 70% los errores de registro de préstamos y devoluciones.</p>
+      </div>
+      <div class="obj-card">
+        <span class="obj-number">OE2</span>
+        <h4>Reducir tiempos</h4>
+        <p>Disminuir en 50% el tiempo diario administrativo: de ~2 horas a menos de 30 minutos.</p>
+      </div>
+      <div class="obj-card">
+        <span class="obj-number">OE3</span>
+        <h4>Trazabilidad real</h4>
+        <p>Consultar en tiempo real libros prestados, disponibles y usuarios en situación de mora.</p>
+      </div>
+      <div class="obj-card">
+        <span class="obj-number">OE4</span>
+        <h4>Reportes en 2 min</h4>
+        <p>Generar reportes mensuales de préstamos y títulos más solicitados, función actualmente inexistente.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section id="modulos">
+    <p class="section-label">03 — Alcance funcional</p>
+    <h2 class="section-title">Módulos del sistema</h2>
+    <p class="section-desc">Cinco módulos funcionales priorizados mediante la matriz MoSCoW, que conforman el MVP de SIGPREB.</p>
+    <div class="modulos-grid">
+      <div class="modulo-card">
+        <div class="modulo-icon">👤</div>
+        <h3>Gestión de Usuarios</h3>
+        <p>Registro y consulta de estudiantes y docentes con datos de identificación y historial de préstamos.</p>
+        <span class="badge">Must Have</span>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">📚</div>
+        <h3>Catálogo Bibliográfico</h3>
+        <p>Registro de libros, revistas y material didáctico con estado actualizado en tiempo real.</p>
+        <span class="badge">Must Have</span>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">🔄</div>
+        <h3>Préstamos y Devoluciones</h3>
+        <p>Registro de salida y entrada de materiales con cálculo automático de mora y alertas.</p>
+        <span class="badge">Must Have</span>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">🔍</div>
+        <h3>Consulta de Estado</h3>
+        <p>Vista en tiempo real de libros prestados por usuario, disponibles y en situación de mora.</p>
+        <span class="badge">Should Have</span>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">📊</div>
+        <h3>Reportes Mensuales</h3>
+        <p>Listado de morosos, préstamos del mes y ranking de materiales más solicitados.</p>
+        <span class="badge">Could Have</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARQUITECTURA -->
+  <section id="arquitectura">
+    <p class="section-label" style="color:var(--teal-lt)">04 — Diseño técnico</p>
+    <h2 class="section-title">Arquitectura en 3 Capas</h2>
+    <p class="section-desc">Separación de responsabilidades siguiendo el patrón MVC (Pressman, 2010), garantizando mantenibilidad y escalabilidad.</p>
+    <div class="arch-layers">
+      <div class="arch-layer">
+        <span class="arch-label">Presentación</span>
+        <span class="arch-tech"><strong>HTML5 / CSS3 / JavaScript</strong> — Interfaz web accesible desde navegador, sin instalación. Formularios de préstamo mapeados al DER.</span>
+      </div>
+      <div class="arch-connector">↕ REST API + JSON + JWT</div>
+      <div class="arch-layer">
+        <span class="arch-label">Negocio</span>
+        <span class="arch-tech"><strong>Node.js + Express</strong> — Lógica de negocio, validaciones, reglas (no prestar libro ya prestado, límite de 2 préstamos por usuario). Endpoints /prestamos /usuarios /reportes.</span>
+      </div>
+      <div class="arch-connector">↕ SQL Queries</div>
+      <div class="arch-layer">
+        <span class="arch-label">Datos</span>
+        <span class="arch-tech"><strong>PostgreSQL / MySQL</strong> — 4 entidades relacionales (USUARIO, LIBRO, PRESTAMO, REPORTE) con integridad ACID y llaves PK/FK.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- JUSTIFICACIÓN -->
+  <section id="justificacion">
+    <p class="section-label">05 — Impacto y justificación</p>
+    <h2 class="section-title">¿Por qué vale la pena?</h2>
+    <p class="section-desc">SIGPREB genera valor medible en tres dimensiones: económica, académica y social.</p>
+    <div class="just-grid">
+      <div class="just-card">
+        <div class="icon">💰</div>
+        <h3>Justificación Económica</h3>
+        <p>Reducción del 60–80% en pérdidas de libros y ahorro del 70–90% en tiempo administrativo. Retorno de inversión en menos de 18 meses.</p>
+        <span class="metric">Ahorro estimado: Bs 5.000–10.000/año</span>
+      </div>
+      <div class="just-card">
+        <div class="icon">🎓</div>
+        <h3>Justificación Académica</h3>
+        <p>Aplicación directa de TPS (Pressman, 2010), ingeniería de requisitos, UML, DER y arquitectura en capas. Modelo replicable para proyectos ABR en entornos educativos bolivianos.</p>
+        <span class="metric">Clasificación: TPS — Sommerville (2016)</span>
+      </div>
+      <div class="just-card">
+        <div class="icon">🌍</div>
+        <h3>Justificación Social</h3>
+        <p>Mejora el acceso equitativo a materiales en sectores vulnerables. Elimina acusaciones injustas a estudiantes por pérdidas sin evidencia. Código replicable a otras escuelas sin costo adicional.</p>
+        <span class="metric">+30–50% uso de biblioteca (UNESCO, 2015)</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFORME -->
+  <section id="informe">
+    <p class="section-label">06 — Documentación técnica</p>
+    <h2 class="section-title">Informe Técnico Consolidado</h2>
+    <p class="section-desc">Documento formal estructurado en 3 capítulos que garantiza trazabilidad completa entre requerimientos y la solución diseñada.</p>
+    <div class="capitulos">
+      <div class="capitulo-card">
+        <div class="cap-number">Capítulo 01</div>
+        <h3>Marco Introductorio</h3>
+        <ul class="cap-items">
+          <li>Introducción y contexto del problema</li>
+          <li>Planteamiento del problema (ABR)</li>
+          <li>Pregunta Esencial</li>
+          <li>Objetivo general y 4 objetivos específicos</li>
+        </ul>
+      </div>
+      <div class="capitulo-card">
+        <div class="cap-number">Capítulo 02</div>
+        <h3>Marco Teórico</h3>
+        <ul class="cap-items">
+          <li>Clasificación TPS (Pressman, Sommerville)</li>
+          <li>Metodología ágil y UML</li>
+          <li>Ingeniería de requisitos (IEEE)</li>
+          <li>Glosario del dominio bibliográfico</li>
+        </ul>
+      </div>
+      <div class="capitulo-card">
+        <div class="cap-number">Capítulo 03</div>
+        <h3>Marco de Desarrollo</h3>
+        <ul class="cap-items">
+          <li>5 RF + 2 RNF con fórmula estricta</li>
+          <li>Priorización MoSCoW + RTM</li>
+          <li>Casos de uso UML y escenario de éxito</li>
+          <li>DER, diccionario de datos y wireframes</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- EQUIPO -->
+  <section id="equipo">
+    <p class="section-label">07 — Equipo</p>
+    <h2 class="section-title">Autor del proyecto</h2>
+    <div class="equipo-card">
+      <div class="avatar">AR</div>
+      <div class="equipo-info">
+        <h3>Andre Ivan Rojas Valeriano</h3>
+        <div class="role">Estudiante · 5to Semestre · ISI-511</div>
+        <div class="detail">
+          Universidad Privada Franz Tamayo — El Alto, Bolivia<br/>
+          Docente: Ing. Javier Elvis Canqui Llusco<br/>
+          Asignatura: Ingeniería de Sistemas · 2026
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p><strong>SIGPREB</strong> — Sistema Web de Gestión de Préstamos Bibliográficos</p>
+    <p style="margin-top:0.4rem">ISI-511 · Universidad Privada Franz Tamayo · El Alto, Bolivia · 2026</p>
+  </footer>
+
+</body>
+</html>
